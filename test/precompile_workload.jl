@@ -1,10 +1,46 @@
 using QuantumNLDiffEq
-using Yao: Add, EasyBuild, Ry, Z, chain, dispatch, nparameters, parameters, put
+using Yao: Add, EasyBuild, Ry, Z, chain, dispatch, expect, nparameters, parameters, put,
+    zero_state
 using SciMLBase: ODEProblem
 using Test
+using Zygote: gradient
 
 @testset "Precompile workload" begin
     @test isnothing(QuantumNLDiffEq._precompile_workload())
+end
+
+@testset "Variational circuit reuse across shifts" begin
+    dqc = DQCType(
+        afm = QuantumNLDiffEq.Product(),
+        fm = chain(2, [put(i => Ry(0.0)) for i in 1:2]),
+        cost = [Add([put(2, i => Z) for i in 1:2])],
+        var = EasyBuild.variational_circuit(2, 1),
+        N = 2,
+    )
+    x = 0.25
+    theta = collect(range(0.1, 0.7; length = nparameters(dqc.var)))
+    shifted_loss(p) = QuantumNLDiffEq.calculate_diff_evalue(dqc, dqc.cost, p, x)
+    function reference(p)
+        shifted(j, shift) = expect(
+            Add(dqc.cost), zero_state(dqc.N) => QuantumNLDiffEq.new_circuit(dqc, x, p, j, shift)
+        )
+        value = ComplexF64(0.0)
+        for j in 1:dqc.N
+            pos = shifted(j, pi / 2)
+            neg = shifted(j, -pi / 2)
+            dphi = only(gradient(t -> QuantumNLDiffEq.phi(t, dqc.afm), x))
+            value += (pos - neg) * dphi
+        end
+        return real(value / 2)
+    end
+
+    for p in (theta, reverse(theta))
+        @test shifted_loss(p) == reference(p)
+        @test gradient(shifted_loss, p) == gradient(reference, p)
+    end
+    @test_throws BoundsError shifted_loss(Float64[])
+    dqc.N = 0
+    @test shifted_loss(Float64[]) === 0.0
 end
 
 # Regression test for the precompile workload corrupting Zygote's cached
