@@ -1,7 +1,8 @@
 module QuantumNLDiffEq
 
-import Yao: AbstractBlock, zero_state, expect, dispatch!, dispatch, chain, Add, Scale,
-    TimeEvolution, IdentityGate, igate, EasyBuild, Ry, Z, nparameters, parameters, put
+import YaoArrayRegister: zero_state
+import YaoBlocks: AbstractBlock, expect, dispatch!, dispatch, chain, Add, Scale,
+    TimeEvolution, IdentityGate, igate, Rx, Ry, Rz, Z, cnot, parameters, put
 import Optimisers
 import Zygote: gradient, pullback
 import SciMLBase: AbstractODEProblem, ODEFunction, ODEProblem
