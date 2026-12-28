@@ -29,16 +29,18 @@ function map_to_circuit(a, b::Real, ::ChebyshevTower)
 end
 
 function calculate_diff_evalue(DQC::DQCType, cost::Vector{<:AbstractBlock}, theta, x)
+    DQC.N < 1 && return 0.0
     diff_evalue = ComplexF64(0.0)
+    var_circuit = dispatch(DQC.var, theta)
     for j in 1:DQC.N
         diff_evalue_pos = expect(
-            Add(cost), zero_state(DQC.N) => new_circuit(
-                DQC, x, theta, j, pi / 2
+            Add(cost), zero_state(DQC.N) => _new_circuit(
+                DQC, x, var_circuit, j, pi / 2
             )
         )
         diff_evalue_neg = expect(
-            Add(cost), zero_state(DQC.N) => new_circuit(
-                DQC, x, theta, j, -pi / 2
+            Add(cost), zero_state(DQC.N) => _new_circuit(
+                DQC, x, var_circuit, j, -pi / 2
             )
         )
         diff_evalue += (diff_evalue_pos - diff_evalue_neg) *

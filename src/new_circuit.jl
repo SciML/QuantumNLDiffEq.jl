@@ -33,8 +33,12 @@ function load(x, N, mapping::ChebyshevTower)
 end
 
 function new_circuit(DQC::DQCType, x, theta, n = 1, v = 0)
+    return _new_circuit(DQC, x, dispatch(DQC.var, theta), n, v)
+end
+
+function _new_circuit(DQC::DQCType, x, var_circuit::AbstractBlock, n, v)
     tmp = load(x, DQC.N, DQC.afm)
     f = [i == n ? tmp[i] .+ v : tmp[i] for i in 1:DQC.N]
 
-    return chain(DQC.N, dispatch(DQC.fm, f), DQC.evol, dispatch(DQC.var, theta))
+    return chain(DQC.N, dispatch(DQC.fm, f), DQC.evol, var_circuit)
 end
