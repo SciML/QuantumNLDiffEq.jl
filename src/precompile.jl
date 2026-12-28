@@ -18,8 +18,12 @@ function _precompile_workload()
     feature_map = ChebyshevSparse(2)
     feature_circuit = chain(nqubits, [put(i => Ry(0.0)) for i in 1:nqubits])
     observable = Add([put(nqubits, i => Z) for i in 1:nqubits])
-    variational_template = EasyBuild.variational_circuit(nqubits, 1)
-    variational_circuit = dispatch(variational_template, zeros(nparameters(variational_template)))
+    variational_circuit = chain(
+        nqubits,
+        chain(nqubits, [chain(nqubits, put(i => Rx(0.0)), put(i => Rz(0.0))) for i in 1:nqubits]),
+        chain(nqubits, cnot(nqubits, 1, 2), cnot(nqubits, 2, 1)),
+        chain(nqubits, [chain(nqubits, put(i => Rz(0.0)), put(i => Rx(0.0))) for i in 1:nqubits])
+    )
     dqc = DQCType(
         afm = feature_map,
         fm = feature_circuit,
